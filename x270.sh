@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# CPU-mine XMR with XMRig on the X270. Usage: ./x270.sh [--tmux]
+# CPU-mine XMR with xmrig-mo (MoneroOcean fork) on the X270. Usage: ./x270.sh [--tmux]
 # Asks for settings on first run (saved to .env). --tmux runs the miner in a detached tmux session "xmr".
 set -euo pipefail
 ENV="$(dirname "$0")/.env"
@@ -8,21 +8,21 @@ ENV="$(dirname "$0")/.env"
 if [ -z "${WALLET:-}" ]; then
   read -rp "XMR wallet address: " WALLET
   [ -n "$WALLET" ] || { echo "wallet required" >&2; exit 1; }
-  read -rp "Pool [pool.supportxmr.com:443]: " POOL
+  read -rp "Pool [gulf.moneroocean.stream:20128]: " POOL
   read -rp "CPU % to use [75]: " CPU_PCT
-  POOL="${POOL:-pool.supportxmr.com:443}"; CPU_PCT="${CPU_PCT:-75}"
+  POOL="${POOL:-gulf.moneroocean.stream:20128}"; CPU_PCT="${CPU_PCT:-75}"
   printf 'WALLET=%q\nPOOL=%q\nCPU_PCT=%q\n' "$WALLET" "$POOL" "$CPU_PCT" > "$ENV"
   echo "Saved to $ENV (edit or delete it to change settings)"
 fi
-POOL="${POOL:-pool.supportxmr.com:443}"
+POOL="${POOL:-gulf.moneroocean.stream:20128}"
 CPU_PCT="${CPU_PCT:-75}"  # % of CPU threads XMRig may use
-DIR="$HOME/xmrig"
+DIR="$HOME/xmrig-mo"
 
 if [ ! -x "$DIR/xmrig" ]; then
-  # Build from source: the official GitHub repo, no prebuilt binary trust needed.
+  # Build from source: MoneroOcean's xmrig fork (auto-switches to the most profitable algo), no prebuilt binary trust needed.
   sudo pacman -S --needed --noconfirm git cmake base-devel libuv openssl hwloc 2>/dev/null \
     || sudo apt-get install -y git build-essential cmake libuv1-dev libssl-dev libhwloc-dev
-  git clone --depth 1 https://github.com/xmrig/xmrig.git "$DIR/src"
+  git clone --depth 1 https://github.com/MoneroOcean/xmrig.git "$DIR/src"
   cmake -S "$DIR/src" -B "$DIR/src/build" && make -C "$DIR/src/build" -j"$(nproc)"
   cp "$DIR/src/build/xmrig" "$DIR/xmrig"
 fi
