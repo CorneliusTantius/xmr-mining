@@ -27,15 +27,19 @@ if [ ! -x "$DIR/xmrig" ]; then
   cp "$DIR/src/build/xmrig" "$DIR/xmrig"
 fi
 
-# Huge pages give ~20-30% more hashrate on RandomX.
+# Huge pages give ~20-30% more hashrate on RandomX; 3x1GB pages hold the 2GB dataset with fewer TLB misses.
 sudo sysctl -w vm.nr_hugepages=1280 >/dev/null || true
+echo 3 | sudo tee /sys/kernel/mm/hugepages/hugepages-1048576kB/nr_hugepages >/dev/null 2>&1 || true
+# MSR tweak (~10-15% on Intel) needs the msr module and root, so the miner runs under sudo.
+sudo modprobe msr 2>/dev/null || true
 
-CMD=(nice -n 19 "$DIR/xmrig" -o "$POOL" --tls -u "$WALLET" -p x270 --cpu-max-threads-hint="$CPU_PCT" --donate-level 1)
+CMD=(sudo nice -n 19 "$DIR/xmrig" -o "$POOL" --tls -u "$WALLET" -p x270 --cpu-max-threads-hint="$CPU_PCT"
+     --randomx-1gb-pages --donate-level 1)
 if [ "${1:-}" = "--tmux" ]; then
   command -v tmux >/dev/null || { echo "tmux not installed (sudo pacman -S tmux / sudo apt install tmux)" >&2; exit 1; }
-  # Prompts, build and sudo run above in this terminal; only the miner goes into tmux.
-  tmux new-session -d -s xmr "$(printf '%q ' "${CMD[@]}")"
-  echo "Mining in tmux session 'xmr'. View: tmux attach -t xmr  (detach: Ctrl+b d)  Stop: tmux kill-session -t xmr"
+  # Root tmux server: a sudo password prompt inside a detached session would hang unseen.
+  sudo tmux new-session -d -s xmr "$(printf '%q ' "${CMD[@]:1}")"
+  echo "Mining in tmux session 'xmr'. View: sudo tmux attach -t xmr  (detach: Ctrl+b d)  Stop: sudo tmux kill-session -t xmr"
   exit
 fi
 exec "${CMD[@]}"
