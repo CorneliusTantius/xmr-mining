@@ -1,7 +1,18 @@
 #!/usr/bin/env bash
-# CPU-mine XMR with XMRig on the X270. Usage: WALLET=4xxx... ./xmr-mine.sh
+# CPU-mine XMR with XMRig on the X270. Usage: ./xmr-mine.sh (asks for settings on first run, saved to .env)
 set -euo pipefail
-: "${WALLET:?set WALLET to your XMR address}"
+ENV="$(dirname "$0")/.env"
+[ -f "$ENV" ] && source "$ENV"
+
+if [ -z "${WALLET:-}" ]; then
+  read -rp "XMR wallet address: " WALLET
+  [ -n "$WALLET" ] || { echo "wallet required" >&2; exit 1; }
+  read -rp "Pool [pool.supportxmr.com:443]: " POOL
+  read -rp "CPU % to use [75]: " CPU_PCT
+  POOL="${POOL:-pool.supportxmr.com:443}"; CPU_PCT="${CPU_PCT:-75}"
+  printf 'WALLET=%q\nPOOL=%q\nCPU_PCT=%q\n' "$WALLET" "$POOL" "$CPU_PCT" > "$ENV"
+  echo "Saved to $ENV (edit or delete it to change settings)"
+fi
 POOL="${POOL:-pool.supportxmr.com:443}"
 CPU_PCT="${CPU_PCT:-75}"  # % of CPU threads XMRig may use
 DIR="$HOME/xmrig"
