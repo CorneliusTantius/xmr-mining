@@ -3,7 +3,7 @@
 set -euo pipefail
 : "${WALLET:?set WALLET to your XMR address}"
 POOL="${POOL:-pool.supportxmr.com:443}"
-THREADS="${THREADS:-3}"   # X270 i5/i7 = 2c/4t; leave one thread free so it stays cool
+CPU_PCT="${CPU_PCT:-75}"  # % of CPU threads XMRig may use
 DIR="$HOME/xmrig"
 
 if [ ! -x "$DIR/xmrig" ]; then
@@ -19,4 +19,4 @@ fi
 sudo sysctl -w vm.nr_hugepages=1280 >/dev/null || true
 
 exec nice -n 19 "$DIR/xmrig" -o "$POOL" --tls -u "$WALLET" -p x270 \
-  -t "$THREADS" --donate-level 1
+  --cpu-max-threads-hint="$CPU_PCT" --donate-level 1
