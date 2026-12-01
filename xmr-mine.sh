@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# CPU-mine XMR with XMRig on the X270. Usage: ./xmr-mine.sh (asks for settings on first run, saved to .env)
+# CPU-mine XMR with XMRig on the X270. Usage: ./xmr-mine.sh [--tmux]
+# Asks for settings on first run (saved to .env). --tmux runs the miner in a detached tmux session "xmr".
 set -euo pipefail
 ENV="$(dirname "$0")/.env"
 [ -f "$ENV" ] && source "$ENV"
@@ -29,5 +30,12 @@ fi
 # Huge pages give ~20-30% more hashrate on RandomX.
 sudo sysctl -w vm.nr_hugepages=1280 >/dev/null || true
 
-exec nice -n 19 "$DIR/xmrig" -o "$POOL" --tls -u "$WALLET" -p x270 \
-  --cpu-max-threads-hint="$CPU_PCT" --donate-level 1
+CMD=(nice -n 19 "$DIR/xmrig" -o "$POOL" --tls -u "$WALLET" -p x270 --cpu-max-threads-hint="$CPU_PCT" --donate-level 1)
+if [ "${1:-}" = "--tmux" ]; then
+  command -v tmux >/dev/null || { echo "tmux not installed (sudo pacman -S tmux / sudo apt install tmux)" >&2; exit 1; }
+  # Prompts, build and sudo run above in this terminal; only the miner goes into tmux.
+  tmux new-session -d -s xmr "$(printf '%q ' "${CMD[@]}")"
+  echo "Mining in tmux session 'xmr'. View: tmux attach -t xmr  (detach: Ctrl+b d)  Stop: tmux kill-session -t xmr"
+  exit
+fi
+exec "${CMD[@]}"
