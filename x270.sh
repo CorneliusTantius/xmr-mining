@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# CPU-mine XMR with xmrig-mo (MoneroOcean fork) on the X270. Usage: ./x270.sh [--tmux]
+# CPU-mine XMR with xmrig-mo (MoneroOcean fork) on ThinkPads (x270.sh, l14.sh; worker name = script name). Usage: ./x270.sh [--tmux]
 # Asks for settings on first run (saved to .env). --tmux runs the miner in a detached tmux session "xmr".
 set -euo pipefail
 ENV="$(dirname "$0")/.env"
@@ -36,7 +36,7 @@ EXTRA=(); [ "$(cat "$G1" 2>/dev/null || echo 0)" -ge 3 ] && EXTRA=(--randomx-1gb
 # MSR tweak (~10-15% on Intel) needs the msr module and root, so the miner runs under sudo.
 sudo modprobe msr 2>/dev/null || true
 
-CMD=(sudo nice -n 19 "$DIR/xmrig" -o "$POOL" --tls -u "$WALLET" -p x270 --cpu-max-threads-hint="$CPU_PCT"
+CMD=(sudo nice -n 19 "$DIR/xmrig" -o "$POOL" --tls -u "$WALLET" -p "$(basename "$0" .sh)" --cpu-max-threads-hint="$CPU_PCT"
      "${EXTRA[@]}" --donate-level 1)
 if [ "${1:-}" = "--tmux" ]; then
   command -v tmux >/dev/null || { echo "tmux not installed (sudo pacman -S tmux / sudo apt install tmux)" >&2; exit 1; }
